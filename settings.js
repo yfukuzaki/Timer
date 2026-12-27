@@ -1,0 +1,240 @@
+// 設定・保存・追加機能
+// --- 時限ボタン ---
+let periods = ['09:40', '10:40', '11:40', '12:40', '14:15', '15:15'];
+try {
+    const saved = JSON.parse(localStorage.getItem('periods'));
+    if (Array.isArray(saved) && saved.length === periods.length) periods = saved;
+} catch (e) { console.warn(e); }
+
+periods.forEach((time, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const show = () => btn.innerText = `${i + 1}限 ${periods[i]}`;
+    show();
+    btn.addEventListener('click', () => {
+        if (isRunning) return;
+        const [h, m] = periods[i].split(':').map(Number);
+        if (new Date().setHours(h, m, 0, 0) <= Date.now()) {
+            showToast(`${i + 1}限の終了時刻は過ぎています`);
+            return;
+        }
+        resetTimer();
+        hourSelect.value = h;
+        minSelect.value = m;
+        startTimer();
+    });
+    document.getElementById('periods').appendChild(btn);
+
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'time';
+    input.value = time;
+    input.addEventListener('change', () => {
+        if (!input.value) return;
+        periods[i] = input.value;
+        show();
+        try { localStorage.setItem('periods', JSON.stringify(periods)); }
+        catch (e) { showToast('時刻を保存できませんでした'); }
+    });
+    label.append(`${i + 1}限 `, input);
+    document.getElementById('periodInputs').appendChild(label);
+});
+
+syncInitialDisplay();
+
+// --- 状態の保存と復元 ---
+function saveState() {
+    const el = id => document.getElementById(id);
+    try {
+        localStorage.setItem('timerState', JSON.stringify({
+            mode: currentMode, minutes: el('minIn').value,
+            sound: el('soundOn').checked, vibe: el('vibeOn').checked, pre: el('preOn').checked,
+            alarm: el('alarmSoundType').value,
+            isRunning, isPaused, startTime, targetSeconds, pausedTimeRemaining,
+            seq, savedAt: Date.now()
+        }));
+    } catch (e) { console.warn(e); }
+}
+
+function restoreState() {
+    const el = id => document.getElementById(id);
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem('timerState')); } catch (e) { console.warn(e); }
+    ['minIn', 'soundOn', 'vibeOn', 'preOn', 'alarmSoundType'].forEach(id => el(id).addEventListener('change', saveState));
+    if (!d) return;
+
+    el('minIn').value = d.minutes;
+    el('soundOn').checked = d.sound;
+    el('vibeOn').checked = d.vibe;
+    el('preOn').checked = d.pre;
+    el('alarmSoundType').value = d.alarm;
+    const radio = document.querySelector(`input[name="mode"][value="${d.mode === 'schedule' ? 'schedule' : 'countdown'}"]`);
+    radio.checked = true;
+    radio.dispatchEvent(new Event('change'));
+    syncInitialDisplay();
+
+    const left = d.isPaused ? d.pausedTimeRemaining : d.targetSeconds - (Date.now() - d.startTime) / 1000;
+    // 半日以上前の記録や、1時間以上超過した計測は復元しない
+    if (!(d.isRunning || d.isPaused) || Date.now() - d.savedAt > 12 * 3600000 || left < -3600) {
+        saveState();
+        return;
+    }
+    seq = d.seq || null;
+    targetSeconds = d.targetSeconds;
+    pausedTimeRemaining = left;
+    lastRemaining = Math.ceil(left);
+    isPaused = true;
+    if (d.isRunning) {
+        startTimer();
+        showToast("画面をタップすると音が有効になります");
+        document.addEventListener('click', () => { try { getCtx(); } catch (e) { console.warn(e); } }, { once: true });
+    } else {
+        mainDisplay.innerText = formatTime(Math.ceil(left));
+        updateUI();
+    }
+}
+restoreState();
+
+// --- 画面の明るさ ---
+const themeSel = document.getElementById('themeSel');
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+try { themeSel.value = localStorage.getItem('theme') || 'auto'; } catch (e) { console.warn(e); }
+if (!themeSel.value) themeSel.value = 'auto';
+function applyTheme() {
+    const theme = themeSel.value === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themeSel.value;
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f7f7f9' : '#0f0f12';
+}
+themeSel.addEventListener('change', () => {
+    applyTheme();
+    try { localStorage.setItem('theme', themeSel.value); } catch (e) { console.warn(e); }
+});
+darkQuery.addEventListener('change', applyTheme);
+applyTheme();
+
+// --- 残り時間のバー ---
+const bar = document.createElement('div');
+bar.id = 'bar';
+bar.appendChild(document.createElement('div'));
+mainDisplay.after(bar);
+setInterval(() => {
+    if (!isRunning && !isPaused) return;
+    const left = isPaused ? pausedTimeRemaining : targetSeconds - (Date.now() - startTime) / 1000;
+    bar.firstChild.style.width = Math.max(0, Math.min(100, left / targetSeconds * 100)) + '%';
+}, 200);
+
+// --- 終了は長押し ---
+const stopButton = document.getElementById('stopBtn');
+let holdId = null;
+const release = () => { clearTimeout(holdId); stopButton.classList.remove('holding'); };
+document.addEventListener('click', e => {
+    if (e.target.closest('#stopBtn') && e.detail > 0) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+    }
+}, true);
+stopButton.addEventListener('pointerdown', () => {
+    release();
+    stopButton.classList.add('holding');
+    holdId = setTimeout(() => { release(); stopButton.click(); }, 800);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => stopButton.addEventListener(t, release));
+stopButton.addEventListener('contextmenu', e => e.preventDefault());
+
+// 100分以上は文字を少し小さくする
+new MutationObserver(() => mainDisplay.classList.toggle('long', mainDisplay.textContent.length > 5))
+    .observe(mainDisplay, { childList: true, characterData: true, subtree: true });
+
+// --- 連続タイマー ---
+let steps = [{ name: '個人で考える', min: 3 }, { name: 'ペアで話す', min: 5 }, { name: '全体で共有', min: 2 }];
+try {
+    const saved = JSON.parse(localStorage.getItem('steps'));
+    if (Array.isArray(saved) && saved.length === 3) steps = saved;
+} catch (e) { console.warn(e); }
+steps.forEach(step => {
+    const row = document.createElement('div');
+    const name = document.createElement('input');
+    const min = document.createElement('input');
+    name.value = step.name;
+    min.type = 'number'; min.min = 0; min.max = 999; min.value = step.min;
+    row.addEventListener('change', () => {
+        step.name = name.value.trim() || '活動';
+        step.min = Math.min(999, Math.max(0, Math.floor(Number(min.value) || 0)));
+        try { localStorage.setItem('steps', JSON.stringify(steps)); } catch (e) { console.warn(e); }
+    });
+    row.append(name, ' ', min, ' 分');
+    document.getElementById('seqRows').appendChild(row);
+});
+document.getElementById('seqStart').addEventListener('click', () => {
+    const active = steps.filter(x => x.min > 0).map(x => ({ ...x }));
+    if (!active.length) { showToast('分数を入力してください'); return; }
+    resetTimer();
+    seq = { steps: active, i: 0 };
+    targetSeconds = pausedTimeRemaining = lastRemaining = active[0].min * 60;
+    isPaused = true;
+    startTimer();
+});
+document.getElementById('startBtn').addEventListener('click', () => {
+    if (!isRunning && !isPaused) seq = null;
+}, true);
+
+// --- 計測中の±1分 ---
+function adjustTime(delta) {
+    if (!isRunning && !isPaused) return;
+    const remaining = isPaused ? Math.ceil(pausedTimeRemaining)
+        : targetSeconds - Math.floor((Date.now() - startTime) / 1000);
+    if (delta < 0 && remaining <= 60) {
+        showToast("残り1分以下は減らせません");
+        return;
+    }
+    // 超過中の＋1分は「今から1分」にする
+    const change = delta > 0 && remaining < 0 ? 60 - remaining : delta;
+    targetSeconds += change;
+    lastRemaining = remaining + change;
+    if (isPaused) {
+        pausedTimeRemaining += change;
+        mainDisplay.innerText = formatTime(Math.ceil(pausedTimeRemaining));
+        timerCard.classList.toggle('warning', lastRemaining <= 60);
+        timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
+        labelText.innerText = "残り（分：秒）";
+    } else {
+        document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
+            .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+        tick();
+    }
+    saveState();
+}
+document.getElementById('minusBtn').addEventListener('click', () => adjustTime(-60));
+document.getElementById('plusBtn').addEventListener('click', () => adjustTime(60));
+
+// --- 開始前の予告と時限ボタンの表示 ---
+function refreshIdle() {
+    const now = new Date();
+    let next = true;
+    [...document.getElementById('periods').children].forEach((btn, i) => {
+        const past = new Date().setHours(...periods[i].split(':').map(Number), 0, 0) <= now;
+        btn.classList.toggle('past', past);
+        btn.classList.toggle('next', !past && next);
+        if (!past) next = false;
+    });
+    mainDisplay.classList.toggle('preview', !isRunning && !isPaused);
+    if (isRunning || isPaused) return;
+    let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
+    let untilText = '';
+    if (currentMode === 'schedule') {
+        const end = new Date();
+        end.setHours(hourSelect.value, minSelect.value, 0, 0);
+        if (end <= now) end.setDate(end.getDate() + 1);
+        minutes = Math.ceil((end - now) / 60000);
+        untilText = (end.getDate() !== now.getDate() ? '明日 ' : '') +
+            end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+    }
+    const h = Math.floor(minutes / 60), m = minutes % 60;
+    labelText.innerText = currentMode === 'schedule' ? '終了まで' : 'タイマー';
+    mainDisplay.innerHTML = (currentMode === 'schedule' ? '<small>あと</small>' : '') +
+        (h ? `${h}<small>時間</small>` : '') + (m || !h ? `${m}<small>分</small>` : '');
+    document.getElementById('endTime').innerText = untilText;
+}
+['click', 'change', 'input'].forEach(t => document.addEventListener(t, refreshIdle));
+setInterval(refreshIdle, 1000);
+refreshIdle();

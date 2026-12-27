@@ -1,0 +1,412 @@
+:root {
+    --bg-color: #0f0f12;
+    --card-bg: #1a1a24;
+    --primary-color: #00e5ff;
+    --danger-color: #ff3d00;
+    --text-color: #ffffff;
+    --sub-text: #8e8ea0;
+    --input-bg: #272736;
+    --border-color: #3b3b4f;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    touch-action: manipulation;
+}
+
+.container {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+/* モード切替 */
+.mode-selector {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    background: var(--card-bg);
+    padding: 6px;
+    border-radius: 30px;
+    border: 1px solid var(--border-color);
+}
+
+.mode-selector label {
+    flex: 1;
+    text-align: center;
+    cursor: pointer;
+    padding: 12px;
+    border-radius: 25px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    font-size: 0.9rem;
+    color: var(--sub-text);
+    user-select: none;
+}
+
+.mode-selector input[type="radio"] { 
+    display: none; 
+}
+
+.mode-selector input[type="radio"]:checked + span {
+    background: var(--primary-color);
+    color: #000000;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-weight: 700;
+    display: inline-block;
+    box-shadow: 0 4px 12px rgba(0, 229, 255, 0.3);
+}
+
+/* タイマー表示エリア */
+.timer-card {
+    background: var(--card-bg);
+    border-radius: 28px;
+    padding: 40px 20px;
+    text-align: center;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-color);
+    transition: all 0.4s ease;
+}
+
+.label-text { 
+    font-size: 0.8rem; 
+    color: var(--sub-text); 
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.main-display {
+    font-size: 6.8rem;
+    font-weight: 900;
+    line-height: 1;
+    color: var(--primary-color);
+    font-variant-numeric: tabular-nums;
+    margin: 15px 0;
+    transition: color 0.3s ease;
+}
+
+.sub-display-area {
+    border-top: 1px solid var(--border-color);
+    padding-top: 15px;
+    margin-top: 15px;
+}
+
+.sub-display {
+    font-size: 2.8rem;
+    color: var(--sub-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+/* 時間超過時のデザイン（警告） */
+.warning {
+    border-color: var(--danger-color);
+    box-shadow: 0 0 30px rgba(255, 61, 0, 0.25);
+}
+
+.warning .main-display { 
+    color: var(--danger-color); 
+    text-shadow: 0 0 25px rgba(255, 61, 0, 0.4); 
+}
+
+/* 設定入力 */
+.settings-area {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+input[type="number"] {
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    color: #ffffff;
+    padding: 12px;
+    border-radius: 16px;
+    font-size: 1.5rem;
+    text-align: center;
+    width: 140px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="number"]:focus {
+    border-color: var(--primary-color);
+}
+
+select {
+    background: var(--input-bg);
+    border: 2px solid var(--border-color);
+    color: #ffffff;
+    padding: 10px 30px 10px 14px;
+    border-radius: 14px;
+    font-size: 1rem;
+    outline: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white'><path d='M6 9L1 3h10z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+select:focus {
+    border-color: var(--primary-color);
+}
+
+.time-select-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--sub-text);
+}
+
+.time-select-container select {
+    width: 90px;
+    text-align-last: center;
+    font-size: 1.2rem;
+    padding: 12px 24px 12px 12px;
+}
+
+.options-row {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+}
+
+.sound-setting { 
+    color: var(--sub-text); 
+    font-size: 0.9rem; 
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sound-setting input {
+    cursor: pointer;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary-color);
+}
+
+.sound-picker-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    color: var(--sub-text);
+}
+
+.btn-test-sound {
+    background: var(--input-bg);
+    color: var(--primary-color);
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-test-sound:active {
+    transform: scale(0.95);
+}
+
+/* 操作ボタン */
+.controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+button {
+    padding: 18px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease, transform 0.1s;
+    user-select: none;
+}
+
+button:active { 
+    transform: scale(0.96); 
+}
+
+.btn-start { 
+    background: var(--primary-color); 
+    color: #000000; 
+    grid-column: span 2; 
+    box-shadow: 0 4px 15px rgba(0, 229, 255, 0.2);
+}
+
+.btn-stop { 
+    background: var(--danger-color); 
+    color: #ffffff; 
+    grid-column: span 2; 
+    box-shadow: 0 4px 15px rgba(255, 61, 0, 0.2);
+}
+
+.btn-reset { 
+    background: #2d2d3d; 
+    color: #ffffff; 
+    border: 1px solid var(--border-color);
+}
+
+.btn-pause {
+    background: #ebd234;
+    color: #000000;
+}
+
+.hidden { 
+    display: none !important; 
+}
+
+/* トースト通知 */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 0.9rem;
+    border: 1px solid var(--border-color);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s;
+    opacity: 0;
+    z-index: 999;
+    pointer-events: none;
+}
+
+.toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+}
+
+@media (max-width: 400px) {
+    .main-display { font-size: 5.5rem; }
+    .sub-display { font-size: 2.2rem; }
+    .container { padding: 16px; }
+    button { padding: 16px; }
+}
+
+body { overflow: auto; min-height: 100dvh; }
+.container { height: auto; min-height: 100dvh; gap: 14px; }
+.main-display { font-size: min(25vw, 7.5rem); }
+.end-time { font-size: 1.3rem; font-weight: 700; min-height: 1.6em; }
+.caution { border-color: #ffc400; } .caution .main-display { color: #ffc400; }
+.warning .main-display { color: var(--danger-color); }
+body.running .mode-selector, body.running .settings-area { display: none; }
+body.running .container { justify-content: center; gap: 32px; }
+@media (orientation: landscape) and (max-height: 600px) {
+    .container { max-width: none; padding: 8px 16px; gap: 8px; }
+    body.running .container { gap: 8px; }
+    .timer-card { padding: 8px; }
+    .main-display { font-size: min(22vw, 48vh); margin: 4px 0; }
+    body.running .sub-display-area { display: none !important; }
+    .controls { display: flex; margin: 0; }
+    .controls button { flex: 1; padding: 12px; }
+}
+.periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.periods button { padding: 10px 4px; font-size: 1rem; border-radius: 10px; border: 1px solid #555; background: #222; color: #fff; }
+#periodEdit { margin-top: 8px; color: var(--sub-text); }
+#periodEdit label { display: inline-block; margin: 6px; }
+#periodEdit input { font-size: 1rem; }
+#help { color: var(--sub-text); font-size: .9rem; line-height: 1.7; text-align: left; }
+#help summary { cursor: pointer; text-align: center; padding: 6px; }
+body.running #help { display: none; }
+.container { justify-content: flex-start; }
+.mode-selector label { padding: 4px; }
+.mode-selector span { display: inline-block; padding: 8px 18px; }
+.controls { margin: 0; }
+body:has(input[value="countdown"]:checked) #periods { display: none; }
+body:not(.running) #subArea { display: none !important; }
+#startBtn { grid-column: 1 / -1; }
+.periods button.past { opacity: .35; }
+.periods button.next { border: 2px solid var(--primary-color); color: var(--primary-color); }
+#prefs { color: var(--sub-text); text-align: center; }
+#prefs > div { margin-top: 10px; justify-content: center; }
+.btn-adjust { background: var(--card-bg); color: #fff; border: 1px solid var(--primary-color); }
+body:not(.running) .btn-adjust { display: none; }
+#seqBox { color: var(--sub-text); text-align: center; }
+body:has(input[value="schedule"]:checked) #seqBox { display: none; }
+#seqRows div { margin: 8px 0; }
+#seqRows input { font-size: 1rem; padding: 8px; width: 9em; border-radius: 8px; }
+#seqRows input[type="number"] { width: 4em; font-size: 1rem; }
+#seqStart { padding: 12px 24px; font-size: 1rem; background: var(--primary-color); color: #000; }
+/* 色・影・角の丸みをそろえる */
+* { box-shadow: none !important; text-shadow: none !important; }
+button, select, input, .timer-card, .mode-selector, .mode-selector span { border-radius: 14px !important; }
+#settings { color: var(--sub-text); text-align: center; }
+#settings > summary { padding: 8px; cursor: pointer; }
+#settings details { margin-top: 8px; }
+body.running .timer-card { background: transparent; border-color: transparent; }
+body.running .main-display { font-size: min(30vw, 11rem, 55vh); letter-spacing: -0.03em; }
+body.running .main-display.long { font-size: min(22vw, 9rem, 50vh); }
+body.running .end-time { color: var(--sub-text); font-weight: 400; }
+body.running .controls button { padding-top: 12px; padding-bottom: 12px; font-size: 1rem; }
+#stopBtn { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#stopBtn.holding { opacity: .5; transition: opacity .8s; }
+body:has(input[value="countdown"]:checked) #periodEdit { display: none; }
+#pauseBtn, #startBtn { grid-column: 1 / -1; }
+#pauseBtn { background: #2d2d3d; color: #fff; }
+#stopBtn { grid-column: 1 / -1; background: transparent; color: #ff6b6b; border: 1px solid #ff6b6b; }
+.btn-adjust { border-color: #555; }
+/* 横向き:左に残り時間、右に操作 */
+@media (orientation: landscape) and (max-height: 600px) {
+    body:not(.running) .container { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-content: start; align-items: start; column-gap: 16px; }
+    body:not(.running) .mode-selector { grid-column: 1 / -1; }
+    body:not(.running) .timer-card { grid-column: 1; grid-row: 2 / span 3; position: sticky; top: 8px; }
+    body:not(.running) .settings-area, body:not(.running) .controls { grid-column: 2; }
+    body:not(.running) .main-display { font-size: min(17vw, 44vh); }
+    body:not(.running) .main-display.long { font-size: min(12vw, 34vh); }
+    body.running .container { justify-content: center; }
+    body.running .main-display { font-size: min(27vw, 52vh); }
+    body.running .main-display.long { font-size: min(20vw, 46vh); }
+    .periods button { padding: 8px 2px; }
+}
+.main-display small { font-size: .35em; font-weight: 700; margin: 0 .1em; letter-spacing: 0; }
+.main-display.preview { white-space: nowrap; }
+.main-display.preview.long { font-size: min(17vw, 6rem, 34vh); }
+.theme-row { margin: 8px 0; } .theme-row select { font-size: 1rem; padding: 8px; }
+#bar { height: 8px; margin: 8px 4px; border-radius: 4px; background: var(--border-color); overflow: hidden; }
+#bar div { height: 100%; background: var(--primary-color); transition: width .3s linear; }
+body:not(.running) #bar { display: none; }
+.caution #bar div { background: #ffc400; } .warning #bar div { background: var(--danger-color); }
+/* 明るい画面 */
+:root[data-theme="light"] { color-scheme: light; --bg-color: #f7f7f9; --card-bg: #ffffff; --primary-color: #006978;
+    --danger-color: #c62800; --text-color: #111118; --sub-text: #55556a; --input-bg: #ffffff; --border-color: #c9c9d4; }
+:root[data-theme="light"] :where(select, input, .periods button, .btn-adjust), :root[data-theme="light"] #pauseBtn { background-color: #fff; color: #111118; border: 1px solid #c9c9d4; }
+:root[data-theme="light"] :is(#startBtn, #seqStart, .mode-selector input:checked + span, #prefs button) { background-color: var(--primary-color); color: #fff; }
+:root[data-theme="light"] .periods button.next { border: 2px solid var(--primary-color); color: var(--primary-color); }
+:root[data-theme="light"] .caution .main-display { color: #8a5a00; }
+:root[data-theme="light"] .caution #bar div { background: #8a5a00; }
+:root[data-theme="light"] #stopBtn { color: #c62800; border-color: #c62800; }
