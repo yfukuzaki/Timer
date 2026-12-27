@@ -74,6 +74,7 @@ $('reserveBtn').addEventListener('click', () => {
 });
 $('cancelReserve').addEventListener('click', () => {
     setReservation(null);
+    releaseWakeLock();
     refreshIdle();
     showToast('予約を取り消しました');
 });
