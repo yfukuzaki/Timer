@@ -420,3 +420,12 @@ body:not(.running) #bar { display: none; }
 #clockDetail { flex-basis: 100%; font-size: .8rem; text-align: center; }
 #clockDetail[hidden] { display: none; }
 @media (orientation: landscape) and (max-height: 600px) { #clock { padding: 0; } #clockTime { font-size: 1rem; } }
+/* 予約開始 */
+#reserveBox { color: var(--sub-text); text-align: center; }
+#reserveBox summary { cursor: pointer; padding: 6px; }
+#reserveBox label, #reserveBox select { display: inline-block; margin: 6px; }
+#reserveBox input, #reserveBox select { font-size: 1rem; padding: 8px; }
+#reserveBtn { display: block; margin: 6px auto; padding: 12px 24px; font-size: 1rem; border: 1px solid var(--primary-color); background: transparent; color: var(--primary-color); }
+body:has(input[value="schedule"]:checked) #reserveBox { display: none; }
+#cancelReserve { grid-column: 1 / -1; background: transparent; color: var(--text-color); border: 1px solid var(--sub-text); }
+body:not(.reserved) #cancelReserve, body.reserved #startBtn, body.reserved .settings-area, body.reserved .mode-selector { display: none !important; }

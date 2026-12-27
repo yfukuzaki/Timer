@@ -47,12 +47,19 @@
     <div class="controls">
         <button id="minusBtn" class="btn-adjust">−1分</button>
         <button id="plusBtn" class="btn-adjust">＋1分</button>
+        <button type="button" id="cancelReserve">予約を取り消す</button>
         <button id="startBtn" class="btn-start">開始</button>
         <button id="pauseBtn" class="btn-pause hidden">一時停止</button>
         <button id="stopBtn" class="btn-stop hidden">長押しで終了</button>
     </div>
 
     <div class="settings-area">
+        <details id="reserveBox">
+            <summary>予約して開始</summary>
+            <label>開始時刻 <input type="time" id="reserveTime"></label>
+            <select id="reserveKind" aria-label="予約するタイマー"><option value="normal">通常のタイマー</option><option value="seq">連続タイマー</option></select>
+            <button type="button" id="reserveBtn">予約する</button>
+        </details>
         <details id="seqBox">
             <summary>連続タイマー</summary>
             <div id="seqRows"></div>
@@ -126,6 +133,7 @@
 <script src="timer.js"></script>
 <script src="settings.js"></script>
 <script src="clock.js"></script>
+<script src="reserve.js"></script>
 
 </body>
 </html>

@@ -218,7 +218,7 @@ function refreshIdle() {
         if (!past) next = false;
     });
     mainDisplay.classList.toggle('preview', !isRunning && !isPaused);
-    if (isRunning || isPaused) return;
+    if (isRunning || isPaused || (typeof reservation !== 'undefined' && reservation)) return;
     let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
     let untilText = '';
     if (currentMode === 'schedule') {

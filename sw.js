@@ -1,5 +1,5 @@
-const CACHE = 'timer-v6';
-const FILES = ['./', './index.html', './style.css', './sound.js', './timer.js', './settings.js', './clock.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'timer-v7';
+const FILES = ['./', './index.html', './style.css', './sound.js', './timer.js', './settings.js', './clock.js', './reserve.js', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(CACHE)
         .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
