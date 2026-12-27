@@ -373,6 +373,25 @@
         #seqRows input { font-size: 1rem; padding: 8px; width: 9em; border-radius: 8px; }
         #seqRows input[type="number"] { width: 4em; font-size: 1rem; }
         #seqStart { padding: 12px 24px; font-size: 1rem; background: var(--primary-color); color: #000; }
+        /* 色・影・角の丸みをそろえる */
+        * { box-shadow: none !important; text-shadow: none !important; }
+        button, select, input, .timer-card, .mode-selector, .mode-selector span { border-radius: 14px !important; }
+        #settings { color: var(--sub-text); text-align: center; }
+        #settings > summary { padding: 8px; cursor: pointer; }
+        #settings details { margin-top: 8px; }
+        body.running .timer-card { background: transparent; border-color: transparent; }
+        body.running .main-display { font-size: min(30vw, 11rem, 55vh); letter-spacing: -0.03em; }
+        body.running .main-display.long { font-size: min(22vw, 9rem, 50vh); }
+        body.running .end-time { color: var(--sub-text); font-weight: 400; }
+        body.running .controls button { padding-top: 12px; padding-bottom: 12px; font-size: 1rem; }
+        #stopBtn { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+        #stopBtn.holding { opacity: .5; transition: opacity .8s; }
+        body:has(input[value="countdown"]:checked) #periodEdit { display: none; }
+        #resetBtn { display: none !important; }
+        #pauseBtn, #startBtn { grid-column: 1 / -1; }
+        #pauseBtn { background: #2d2d3d; color: #fff; }
+        #stopBtn { grid-column: 1 / -1; background: transparent; color: #ff6b6b; border: 1px solid #ff6b6b; }
+        .btn-adjust { border-color: #555; }
     </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png">
@@ -387,12 +406,12 @@
     </div>
 
     <div class="timer-card" id="timerCard">
-        <div class="label-text" id="labelText">REMAINING</div>
+        <div class="label-text" id="labelText">残り</div>
         <div class="main-display" id="mainDisplay">10:00</div>
         <div class="end-time" id="endTime"></div>
         
         <div class="sub-display-area" id="subArea" style="display:none;">
-            <div class="label-text">ELAPSED</div>
+            <div class="label-text">経過</div>
             <div class="sub-display" id="subDisplay">00:00</div>
         </div>
     </div>
@@ -400,17 +419,17 @@
     <div class="settings-area">
         <div class="periods" id="periods"></div>
         <div id="countdown-input">
-            <input type="number" id="minIn" value="10" inputmode="numeric" min="1" max="999"> <span style="font-size:1.2rem; margin-left: 5px; color: var(--sub-text);">min</span>
+            <input type="number" id="minIn" value="10" inputmode="numeric" min="1" max="999"> <span style="font-size:1.2rem; margin-left: 5px; color: var(--sub-text);">分</span>
         </div>
     </div>
 
     <div class="controls">
         <button id="minusBtn" class="btn-adjust">−1分</button>
         <button id="plusBtn" class="btn-adjust">＋1分</button>
-        <button id="startBtn" class="btn-start">START</button>
-        <button id="pauseBtn" class="btn-pause hidden">PAUSE</button>
-        <button id="stopBtn" class="btn-stop hidden">STOP</button>
-        <button id="resetBtn" class="btn-reset">RESET</button>
+        <button id="startBtn" class="btn-start">開始</button>
+        <button id="pauseBtn" class="btn-pause hidden">一時停止</button>
+        <button id="stopBtn" class="btn-stop hidden">長押しで終了</button>
+        <button id="resetBtn" class="btn-reset">リセット</button>
     </div>
 
     <div class="settings-area">
@@ -424,21 +443,21 @@
                 <select id="hourIn"></select> 時
                 <select id="minSelectIn"></select> 分
             </div>
-            <details id="periodEdit"><summary>時限の終了時刻を編集</summary><div id="periodInputs"></div></details>
+            
+            
         </div>
-        
-        <div></div>
+        <details id="settings"><summary>設定</summary>
+        <details id="periodEdit"><summary>時限の終了時刻を編集</summary><div id="periodInputs"></div></details>
         <details id="help">
             <summary>使い方と注意</summary>
             <ol>
                 <li>「カウントダウン」は分数、「時刻指定」は終了時刻を決めます。</li>
-                <li>STARTで開始します。時限ボタンはタップするとすぐ始まります。</li>
+                <li>「開始」でスタート。終了は長押しです。時限ボタンはタップするとすぐ始まります。</li>
                 <li>残り5分で黄色、1分で赤になります。</li>
             </ol>
             <p>⚠️ 計測中は画面をつけたまま、この画面を開いておいてください。閉じると時間どおりに鳴らないことがあります。</p>
             <p>🔈 本番の前に「試聴」で音量を確認してください。</p>
         </details>
-
         <details id="prefs"><summary>音と予告の設定</summary>
         <div class="options-row">
             <label class="sound-setting">
@@ -466,6 +485,13 @@
             <button class="btn-test-sound" id="testSoundBtn">試聴</button>
         </div>
         </details>
+        </details>
+        
+        <div></div>
+        
+
+        
+        
     </div>
 
 </div>
@@ -624,7 +650,7 @@
             document.getElementById('schedule-input').classList.toggle('hidden', currentMode !== 'schedule');
             subArea.style.display = (currentMode === 'schedule') ? 'block' : 'none';
             
-            labelText.innerText = "REMAINING";
+            labelText.innerText = "残り";
             
             if (currentMode === 'schedule') {
                 initTimeSelectors();
@@ -793,7 +819,7 @@
 
         timerCard.classList.toggle('warning', remaining <= 60);
         timerCard.classList.toggle('caution', remaining <= 300 && remaining > 60);
-        labelText.innerText = remaining < 0 ? "OVERTIME" : "REMAINING";
+        labelText.innerText = remaining < 0 ? "超過" : "残り";
         if (seq) labelText.innerText = `${seq.steps[seq.i].name}（${seq.i + 1}/${seq.steps.length}）` + (remaining < 0 ? " 超過" : "");
 
         if (crossed(0)) {
@@ -832,7 +858,7 @@
         stopTimer();
         syncInitialDisplay();
         timerCard.classList.remove('warning', 'caution');
-        labelText.innerText = "REMAINING";
+        labelText.innerText = "残り";
     }
 
     function updateUI() {
@@ -841,9 +867,9 @@
         if (!isRunning) document.getElementById('endTime').innerText = '';
         document.getElementById('startBtn').classList.toggle('hidden', isRunning);
         if (isPaused) {
-            document.getElementById('startBtn').innerText = "RESUME";
+            document.getElementById('startBtn').innerText = "再開";
         } else {
-            document.getElementById('startBtn').innerText = "START";
+            document.getElementById('startBtn').innerText = "開始";
         }
         
         document.getElementById('pauseBtn').classList.toggle('hidden', !isRunning || currentMode === 'schedule');
@@ -916,6 +942,28 @@
     }
     restoreState();
 
+    // --- 終了は長押し ---
+    const stopButton = document.getElementById('stopBtn');
+    let holdId = null;
+    const release = () => { clearTimeout(holdId); stopButton.classList.remove('holding'); };
+    document.addEventListener('click', e => {
+        if (e.target.closest('#stopBtn') && e.detail > 0) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+        }
+    }, true);
+    stopButton.addEventListener('pointerdown', () => {
+        release();
+        stopButton.classList.add('holding');
+        holdId = setTimeout(() => { release(); stopButton.click(); }, 800);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => stopButton.addEventListener(t, release));
+    stopButton.addEventListener('contextmenu', e => e.preventDefault());
+
+    // 100分以上は文字を少し小さくする
+    new MutationObserver(() => mainDisplay.classList.toggle('long', mainDisplay.textContent.length > 5))
+        .observe(mainDisplay, { childList: true, characterData: true, subtree: true });
+
     // --- 連続タイマー ---
     let steps = [{ name: '個人で考える', min: 3 }, { name: 'ペアで話す', min: 5 }, { name: '全体で共有', min: 2 }];
     try {
@@ -967,7 +1015,7 @@
             mainDisplay.innerText = formatTime(Math.ceil(pausedTimeRemaining));
             timerCard.classList.toggle('warning', lastRemaining <= 60);
             timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
-            labelText.innerText = "REMAINING";
+            labelText.innerText = "残り";
         } else {
             document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000)
                 .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
