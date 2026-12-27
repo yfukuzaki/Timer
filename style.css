@@ -429,3 +429,11 @@ body:not(.running) #bar { display: none; }
 body:has(input[value="schedule"]:checked) #reserveBox { display: none; }
 #cancelReserve { grid-column: 1 / -1; background: transparent; color: var(--text-color); border: 1px solid var(--sub-text); }
 body:not(.reserved) #cancelReserve, body.reserved #startBtn, body.reserved .settings-area, body.reserved .mode-selector { display: none !important; }
+/* よく使う時刻の編集 */
+.fav-row { display: flex; gap: 6px; justify-content: center; margin: 8px 0; }
+#periodEdit .fav-row input { font-size: 1rem; padding: 8px; min-width: 0; width: 8em; }
+.fav-action { font-size: .95rem; padding: 8px 12px; margin: 4px; background: transparent; color: var(--primary-color); border: 1px solid var(--border-color); }
+.fav-action { white-space: nowrap; flex: none; }
+.periods { display: flex; flex-wrap: wrap; justify-content: center; }
+.periods button { flex: 0 1 calc((100% - 16px) / 3); }
+body:has(input[value="countdown"]:checked) .periods, .periods:empty { display: none; }

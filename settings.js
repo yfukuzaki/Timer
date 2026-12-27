@@ -1,44 +1,101 @@
 // 設定・保存・追加機能
-// --- 時限ボタン ---
-let periods = ['09:40', '10:40', '11:40', '12:40', '14:15', '15:15'];
-try {
-    const saved = JSON.parse(localStorage.getItem('periods'));
-    if (Array.isArray(saved) && saved.length === periods.length) periods = saved;
-} catch (e) { console.warn(e); }
+// --- よく使う時刻 ---
+const MAX_FAVORITES = 12;
+const TIMETABLE = ['09:40', '10:40', '11:40', '12:40', '14:15', '15:15'];
+const timetable = times => times.map((time, i) => ({ name: `${i + 1}限`, time }));
 
-periods.forEach((time, i) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    const show = () => btn.innerText = `${i + 1}限 ${periods[i]}`;
-    show();
-    btn.addEventListener('click', () => {
-        if (isRunning) return;
-        const [h, m] = periods[i].split(':').map(Number);
-        if (new Date(trueNow()).setHours(h, m, 0, 0) <= trueNow()) {
-            showToast(`${i + 1}限の終了時刻は過ぎています`);
-            return;
-        }
-        resetTimer();
-        hourSelect.value = h;
-        minSelect.value = m;
-        startTimer();
-    });
-    document.getElementById('periods').appendChild(btn);
+function loadFavorites() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('favorites'));
+        if (Array.isArray(saved)) return saved.slice(0, MAX_FAVORITES);
+        // 以前の版を使っていた端末は、時限ボタンを引き継ぐ
+        const old = JSON.parse(localStorage.getItem('periods'));
+        if (Array.isArray(old)) return timetable(old);
+        if (localStorage.getItem('timerState')) return timetable(TIMETABLE);
+    } catch (e) { console.warn(e); }
+    return [];
+}
+let favorites = loadFavorites();
 
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'time';
-    input.value = time;
-    input.addEventListener('change', () => {
-        if (!input.value) return;
-        periods[i] = input.value;
-        show();
-        try { localStorage.setItem('periods', JSON.stringify(periods)); }
-        catch (e) { showToast('時刻を保存できませんでした'); }
+function saveFavorites() {
+    try { localStorage.setItem('favorites', JSON.stringify(favorites)); }
+    catch (e) { showToast('時刻を保存できませんでした'); }
+}
+
+function startFavorite(item) {
+    if (isRunning) return;
+    const [h, m] = item.time.split(':').map(Number);
+    if (new Date(trueNow()).setHours(h, m, 0, 0) <= trueNow()) {
+        showToast(`${item.name || item.time}の時刻は過ぎています`);
+        return;
+    }
+    resetTimer();
+    hourSelect.value = h;
+    minSelect.value = m;
+    startTimer();
+}
+
+// 開始画面のボタン(時刻の早い順)
+function renderButtons() {
+    const box = document.getElementById('periods');
+    box.textContent = '';
+    favorites.filter(x => x.time).sort((a, b) => a.time.localeCompare(b.time)).forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.time = item.time;
+        btn.textContent = `${item.name} ${item.time}`.trim();
+        btn.addEventListener('click', () => startFavorite(item));
+        box.appendChild(btn);
     });
-    label.append(`${i + 1}限 `, input);
-    document.getElementById('periodInputs').appendChild(label);
-});
+}
+
+// 設定の中の編集欄
+function renderEditor() {
+    const box = document.getElementById('periodInputs');
+    box.textContent = '';
+    const button = (text, action, parent = box) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fav-action';
+        b.textContent = text;
+        b.addEventListener('click', e => {
+            e.stopPropagation();
+            action();
+            saveFavorites();
+            renderEditor();
+            renderButtons();
+        });
+        parent.appendChild(b);
+    };
+    favorites.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'fav-row';
+        const name = document.createElement('input');
+        name.placeholder = '名前(任意)';
+        name.maxLength = 8;
+        name.value = item.name;
+        name.setAttribute('aria-label', '名前');
+        const time = document.createElement('input');
+        time.type = 'time';
+        time.value = item.time;
+        time.setAttribute('aria-label', '時刻');
+        row.addEventListener('change', () => {
+            item.name = name.value.trim();
+            item.time = time.value;
+            saveFavorites();
+            renderButtons();
+        });
+        row.append(name, time);
+        button('削除', () => favorites.splice(i, 1), row);
+        box.appendChild(row);
+    });
+    if (favorites.length < MAX_FAVORITES) button('＋追加', () => favorites.push({ name: '', time: '' }));
+    if (!favorites.length) button('時間割を入れる(1〜6限)', () => favorites = timetable(TIMETABLE));
+}
+
+saveFavorites();
+renderEditor();
+renderButtons();
 
 syncInitialDisplay();
 
@@ -211,13 +268,12 @@ document.getElementById('plusBtn').addEventListener('click', () => adjustTime(60
 function refreshIdle() {
     const now = new Date(trueNow());
     let next = true;
-    [...document.getElementById('periods').children].forEach((btn, i) => {
-        const past = new Date(now).setHours(...periods[i].split(':').map(Number), 0, 0) <= now;
-        btn.classList.toggle('past', past);
-        btn.classList.toggle('next', !past && next);
-        if (!past) next = false;
-    });
-    mainDisplay.classList.toggle('preview', !isRunning && !isPaused);
+    [...document.getElementById('periods').children].forEach(btn => {
+            const past = new Date(now).setHours(...btn.dataset.time.split(':').map(Number), 0, 0) <= now;
+            btn.classList.toggle('past', past);
+            btn.classList.toggle('next', !past && next);
+            if (!past) next = false;
+        });
     if (isRunning || isPaused || (typeof reservation !== 'undefined' && reservation)) return;
     let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
     let untilText = '';
