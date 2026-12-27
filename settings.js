@@ -370,3 +370,11 @@ endInput.addEventListener('click', () => {
 endInput.addEventListener('change', () => endInput.blur());
 setInterval(showEndTime, 200);
 showEndTime();
+
+// --- 分数の欄は、タップしたら全選択(そのまま打てば上書き) ---
+document.addEventListener('focusin', e => {
+    const input = e.target;
+    if (input.type !== 'number') return;
+    // タップで選択が外れないように、少し後で選ぶ
+    setTimeout(() => { if (document.activeElement === input) input.select(); }, 50);
+});
