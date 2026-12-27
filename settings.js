@@ -322,6 +322,7 @@ function refreshIdle() {
             btn.classList.toggle('next', !past && next);
             if (!past) next = false;
         });
+        mainDisplay.classList.toggle('preview', !isRunning && !isPaused);
     if (isRunning || isPaused || (typeof reservation !== 'undefined' && reservation)) return;
     let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
     let untilText = '';
@@ -342,3 +343,23 @@ function refreshIdle() {
 ['click', 'change', 'input'].forEach(t => document.addEventListener(t, refreshIdle));
 setInterval(refreshIdle, 1000);
 refreshIdle();
+
+// --- 終了時刻の入力(よく使う時刻と同じ時計で選ぶ) ---
+const endInput = document.getElementById('endInput');
+const pad2 = v => String(v).padStart(2, '0');
+function showEndTime() {
+    if (document.activeElement !== endInput) endInput.value = `${pad2(hourSelect.value)}:${pad2(minSelect.value)}`;
+}
+endInput.addEventListener('input', () => {
+    if (!endInput.value) return;
+    const [h, m] = endInput.value.split(':').map(Number);
+    hourSelect.value = h;
+    minSelect.value = m;
+});
+// 欄のどこを押しても時計を開く
+endInput.addEventListener('click', () => {
+    try { endInput.showPicker(); } catch (e) { console.warn(e); }
+});
+endInput.addEventListener('change', () => endInput.blur());
+setInterval(showEndTime, 200);
+showEndTime();

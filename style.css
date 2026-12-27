@@ -443,3 +443,8 @@ body:has(input[value="countdown"]:checked) .periods, .periods:empty { display: n
 #seqRows .fav-row input[type="number"] { width: 4em; }
 #seqRows .fav-row { padding: 0 12px; }
 #seqRows .fav-row input:not([type="number"]) { flex: 1; width: 0; }
+/* 終了時刻の入力 */
+.time-select-container[hidden] { display: none; }
+.end-field { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--sub-text); }
+#endInput { font: inherit; font-size: 1.5rem; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); }
+body:not(.running) .main-display.preview.long { white-space: nowrap; font-size: min(14vw, 4.5rem, 30vh); }
