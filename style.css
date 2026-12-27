@@ -449,3 +449,7 @@ body:has(input[value="countdown"]:checked) .periods, .periods:empty { display: n
 #endInput { font: inherit; font-size: 1.5rem; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); }
 body:not(.running) .main-display.preview.long { white-space: nowrap; font-size: min(14vw, 4.5rem, 30vh); }
 body.running .main-display.longer { font-size: min(18vw, 8rem, 46vh); }
+/* 名前の欄がつぶれないように、幅を確保する */
+#seqBox { align-self: stretch; width: 100%; }
+#seqRows .fav-row { width: 100%; box-sizing: border-box; }
+#seqRows .fav-row input:not([type="number"]) { flex: 1 1 8em; width: 8em; min-width: 6em; }
