@@ -103,7 +103,7 @@ document.querySelectorAll('input[name="mode"]').forEach(radio => {
         document.getElementById('schedule-input').classList.toggle('hidden', currentMode !== 'schedule');
         subArea.style.display = (currentMode === 'schedule') ? 'block' : 'none';
 
-        labelText.innerText = "残り（分：秒）";
+        labelText.innerText = "残り" + unitText(isPaused ? pausedTimeRemaining : targetSeconds);
 
         if (currentMode === 'schedule') {
             initTimeSelectors();
@@ -112,12 +112,17 @@ document.querySelectorAll('input[name="mode"]').forEach(radio => {
     });
 });
 
+const unitText = sec => Math.abs(sec) >= 3600 ? '（時：分：秒）' : '（分：秒）';
+
 function formatTime(totalSeconds) {
     const isNegative = totalSeconds < 0;
     const absSec = Math.abs(totalSeconds);
-    const m = Math.floor(absSec / 60);
+    const h = Math.floor(absSec / 3600);
+    const m = Math.floor(absSec % 3600 / 60);
     const s = absSec % 60;
-    return (isNegative ? "-" : "") + String(m).padStart(2, '0') + ":" + String(s).padStart(2, '0');
+    const pad = v => String(v).padStart(2, '0');
+    // 1時間以上は 時:分:秒
+    return (isNegative ? "-" : "") + (h ? `${h}:${pad(m)}` : pad(m)) + ":" + pad(s);
 }
 
 async function startTimer() {
@@ -191,7 +196,7 @@ function tick() {
 
     timerCard.classList.toggle('warning', remaining <= 60);
     timerCard.classList.toggle('caution', remaining <= 300 && remaining > 60);
-    labelText.innerText = remaining < 0 ? "超過（分：秒）" : "残り（分：秒）";
+    labelText.innerText = (remaining < 0 ? "超過" : "残り") + unitText(remaining);
     if (seq) labelText.innerText = `${seq.steps[seq.i].name}（${seq.i + 1}/${seq.steps.length}）` + (remaining < 0 ? " 超過" : "");
 
     if (crossed(0)) {

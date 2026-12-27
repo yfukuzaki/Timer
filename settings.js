@@ -151,6 +151,7 @@ function restoreState() {
         document.addEventListener('click', () => { try { getCtx(); } catch (e) { console.warn(e); } }, { once: true });
     } else {
         mainDisplay.innerText = formatTime(Math.ceil(left));
+            labelText.innerText = "残り" + unitText(left);
         updateUI();
     }
 }
@@ -203,8 +204,14 @@ stopButton.addEventListener('pointerdown', () => {
 stopButton.addEventListener('contextmenu', e => e.preventDefault());
 
 // 100分以上は文字を少し小さくする
-new MutationObserver(() => mainDisplay.classList.toggle('long', mainDisplay.textContent.length > 5))
+new MutationObserver(() => {
+    mainDisplay.classList.toggle('long', mainDisplay.textContent.length > 5);
+    mainDisplay.classList.toggle('longer', mainDisplay.textContent.length > 7);
+})
     .observe(mainDisplay, { childList: true, characterData: true, subtree: true });
+// 復元した表示にも、すぐに文字の大きさを合わせる
+mainDisplay.classList.toggle('long', mainDisplay.textContent.length > 5);
+mainDisplay.classList.toggle('longer', mainDisplay.textContent.length > 7);
 
 // --- 連続タイマー ---
 const MAX_STEPS = 20;
@@ -301,7 +308,7 @@ function adjustTime(delta) {
         mainDisplay.innerText = formatTime(Math.ceil(pausedTimeRemaining));
         timerCard.classList.toggle('warning', lastRemaining <= 60);
         timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
-        labelText.innerText = "残り（分：秒）";
+        labelText.innerText = "残り" + unitText(pausedTimeRemaining);
     } else {
         document.getElementById('endTime').innerText = new Date(startTime + timeOffset + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
             .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
