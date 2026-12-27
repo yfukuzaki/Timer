@@ -410,3 +410,13 @@ body:not(.running) #bar { display: none; }
 :root[data-theme="light"] .caution .main-display { color: #8a5a00; }
 :root[data-theme="light"] .caution #bar div { background: #8a5a00; }
 :root[data-theme="light"] #stopBtn { color: #c62800; border-color: #c62800; }
+/* 現在時刻 */
+#clock { all: unset; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 10px; width: 100%; padding: 4px 0 10px; cursor: pointer; color: var(--sub-text); }
+#clock:focus-visible { outline: 2px solid var(--primary-color); }
+#clockTime { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-color); }
+#clockState { font-size: .75rem; }
+#clockState i { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #888; vertical-align: middle; }
+#clock.ok i { background: var(--primary-color); }
+#clockDetail { flex-basis: 100%; font-size: .8rem; text-align: center; }
+#clockDetail[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 600px) { #clock { padding: 0; } #clockTime { font-size: 1rem; } }

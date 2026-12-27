@@ -22,6 +22,11 @@
     </div>
 
     <div class="timer-card" id="timerCard">
+        <button type="button" id="clock">
+            <span id="clockTime">--:--:--</span>
+            <span id="clockState"><i></i><span id="clockShort">確認中</span></span>
+            <small id="clockDetail" hidden></small>
+        </button>
         <div class="label-text" id="labelText">残り</div>
         <div class="main-display" id="mainDisplay">10:00</div>
         <div class="end-time" id="endTime"></div>
@@ -74,6 +79,7 @@
                 <li>残り5分で黄色、1分で赤になります。</li>
             </ol>
             <p>⚠️ 計測中は画面をつけたまま、この画面を開いておいてください。閉じると時間どおりに鳴らないことがあります。</p>
+            <p>🕒 時刻の確認のため、Cloudflareのサーバーに通信します。</p>
             <p>🔈 本番の前に「試聴」で音量を確認してください。</p>
         </details>
         <details id="prefs"><summary>音と予告の設定</summary>
@@ -119,6 +125,7 @@
 <script src="sound.js"></script>
 <script src="timer.js"></script>
 <script src="settings.js"></script>
+<script src="clock.js"></script>
 
 </body>
 </html>

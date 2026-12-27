@@ -14,7 +14,7 @@ periods.forEach((time, i) => {
     btn.addEventListener('click', () => {
         if (isRunning) return;
         const [h, m] = periods[i].split(':').map(Number);
-        if (new Date().setHours(h, m, 0, 0) <= Date.now()) {
+        if (new Date(trueNow()).setHours(h, m, 0, 0) <= trueNow()) {
             showToast(`${i + 1}限の終了時刻は過ぎています`);
             return;
         }
@@ -198,7 +198,7 @@ function adjustTime(delta) {
         timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
         labelText.innerText = "残り（分：秒）";
     } else {
-        document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
+        document.getElementById('endTime').innerText = new Date(startTime + timeOffset + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
             .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
         tick();
     }
@@ -209,10 +209,10 @@ document.getElementById('plusBtn').addEventListener('click', () => adjustTime(60
 
 // --- 開始前の予告と時限ボタンの表示 ---
 function refreshIdle() {
-    const now = new Date();
+    const now = new Date(trueNow());
     let next = true;
     [...document.getElementById('periods').children].forEach((btn, i) => {
-        const past = new Date().setHours(...periods[i].split(':').map(Number), 0, 0) <= now;
+        const past = new Date(now).setHours(...periods[i].split(':').map(Number), 0, 0) <= now;
         btn.classList.toggle('past', past);
         btn.classList.toggle('next', !past && next);
         if (!past) next = false;
@@ -222,7 +222,7 @@ function refreshIdle() {
     let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
     let untilText = '';
     if (currentMode === 'schedule') {
-        const end = new Date();
+        const end = new Date(now);
         end.setHours(hourSelect.value, minSelect.value, 0, 0);
         if (end <= now) end.setDate(end.getDate() + 1);
         minutes = Math.ceil((end - now) / 60000);

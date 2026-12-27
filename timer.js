@@ -1,4 +1,6 @@
 // タイマー本体
+let timeOffset = 0; // 正確な時刻 − 端末の時刻(ミリ秒)
+const trueNow = () => Date.now() + timeOffset;
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(console.warn);
@@ -135,17 +137,19 @@ async function startTimer() {
             const h = parseInt(hourSelect.value, 10);
             const m = parseInt(minSelect.value, 10);
 
-            const targetDate = new Date();
+            const targetDate = new Date(trueNow());
             targetDate.setHours(h, m, 0, 0);
 
-            if (targetDate < new Date()) {
+            if (targetDate <= trueNow()) {
                 targetDate.setDate(targetDate.getDate() + 1);
                 showToast("設定時刻が現在時刻を過ぎているため、明日の時刻に設定されました");
             }
 
-            targetSeconds = Math.floor((targetDate - new Date()) / 1000);
+            const diff = targetDate - trueNow();
+            targetSeconds = Math.ceil(diff / 1000);
+            startTime = Date.now() - (targetSeconds * 1000 - diff); // 指定時刻ちょうどに0になる
         }
-        startTime = Date.now();
+        if (currentMode === 'countdown') startTime = Date.now();
         lastRemaining = targetSeconds;
     }
 
@@ -155,7 +159,7 @@ async function startTimer() {
 
     if (timerId) clearInterval(timerId);
 
-    document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
+    document.getElementById('endTime').innerText = new Date(startTime + timeOffset + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
         .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
     timerId = setInterval(tick, 200);
     tick();
@@ -174,7 +178,7 @@ function tick() {
         if (document.getElementById('soundOn').checked) playSelectedSound('bell');
         if (document.getElementById('vibeOn').checked && navigator.vibrate) navigator.vibrate(400);
         showToast(`次は「${seq.steps[seq.i].name}」です`);
-        document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
+        document.getElementById('endTime').innerText = new Date(startTime + timeOffset + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
             .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
         saveState();
     }
