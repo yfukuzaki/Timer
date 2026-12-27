@@ -408,6 +408,20 @@
         .main-display small { font-size: .35em; font-weight: 700; margin: 0 .1em; letter-spacing: 0; }
         .main-display.preview { white-space: nowrap; }
         .main-display.preview.long { font-size: min(17vw, 6rem, 34vh); }
+        .theme-row { margin: 8px 0; } .theme-row select { font-size: 1rem; padding: 8px; }
+        #bar { height: 8px; margin: 8px 4px; border-radius: 4px; background: var(--border-color); overflow: hidden; }
+        #bar div { height: 100%; background: var(--primary-color); transition: width .3s linear; }
+        body:not(.running) #bar { display: none; }
+        .caution #bar div { background: #ffc400; } .warning #bar div { background: var(--danger-color); }
+        /* 明るい画面 */
+        :root[data-theme="light"] { color-scheme: light; --bg-color: #f7f7f9; --card-bg: #ffffff; --primary-color: #006978;
+            --danger-color: #c62800; --text-color: #111118; --sub-text: #55556a; --input-bg: #ffffff; --border-color: #c9c9d4; }
+        :root[data-theme="light"] :where(select, input, .periods button, .btn-adjust), :root[data-theme="light"] #pauseBtn { background-color: #fff; color: #111118; border: 1px solid #c9c9d4; }
+        :root[data-theme="light"] :is(#startBtn, #seqStart, .mode-selector input:checked + span, #prefs button) { background-color: var(--primary-color); color: #fff; }
+        :root[data-theme="light"] .periods button.next { border: 2px solid var(--primary-color); color: var(--primary-color); }
+        :root[data-theme="light"] .caution .main-display { color: #8a5a00; }
+        :root[data-theme="light"] .caution #bar div { background: #8a5a00; }
+        :root[data-theme="light"] #stopBtn { color: #c62800; border-color: #c62800; }
     </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png">
@@ -463,6 +477,9 @@
             
         </div>
         <details id="settings"><summary>設定</summary>
+        <div class="theme-row"><label>画面の明るさ
+            <select id="themeSel"><option value="auto">自動（スマホの設定）</option><option value="light">明るい</option><option value="dark">暗い</option></select>
+        </label></div>
         <details id="periodEdit"><summary>時限の終了時刻を編集</summary><div id="periodInputs"></div></details>
         <details id="help">
             <summary>使い方と注意</summary>
@@ -957,6 +974,34 @@
         }
     }
     restoreState();
+
+    // --- 画面の明るさ ---
+    const themeSel = document.getElementById('themeSel');
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    try { themeSel.value = localStorage.getItem('theme') || 'auto'; } catch (e) { console.warn(e); }
+    if (!themeSel.value) themeSel.value = 'auto';
+    function applyTheme() {
+        const theme = themeSel.value === 'auto' ? (darkQuery.matches ? 'dark' : 'light') : themeSel.value;
+        document.documentElement.dataset.theme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f7f7f9' : '#0f0f12';
+    }
+    themeSel.addEventListener('change', () => {
+        applyTheme();
+        try { localStorage.setItem('theme', themeSel.value); } catch (e) { console.warn(e); }
+    });
+    darkQuery.addEventListener('change', applyTheme);
+    applyTheme();
+
+    // --- 残り時間のバー ---
+    const bar = document.createElement('div');
+    bar.id = 'bar';
+    bar.appendChild(document.createElement('div'));
+    mainDisplay.after(bar);
+    setInterval(() => {
+        if (!isRunning && !isPaused) return;
+        const left = isPaused ? pausedTimeRemaining : targetSeconds - (Date.now() - startTime) / 1000;
+        bar.firstChild.style.width = Math.max(0, Math.min(100, left / targetSeconds * 100)) + '%';
+    }, 200);
 
     // --- 終了は長押し ---
     const stopButton = document.getElementById('stopBtn');
