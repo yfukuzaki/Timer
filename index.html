@@ -2,25 +2,10 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pro Presentation Timer</title>
 
     <!-- PWA用マニフェスト（インラインデータURIで記述） -->
-    <link rel="manifest" href='data:application/manifest+json,{
-        "name": "Pro Presentation Timer",
-        "short_name": "プレゼンタイマー",
-        "start_url": "./",
-        "display": "standalone",
-        "background_color": "#0f0f12",
-        "theme_color": "#0f0f12",
-        "icons": [
-            {
-                "src": "data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" rx=\"25\" fill=\"%2300e5ff\"/><text x=\"50\" y=\"65\" font-size=\"50\" font-weight=\"bold\" text-anchor=\"middle\" fill=\"%23000000\">⏱</text></svg>",
-                "sizes": "192x192",
-                "type": "image/svg+xml"
-            }
-        ]
-    }'>
     <meta name="theme-color" content="#0f0f12">
 
     <style>
@@ -361,7 +346,18 @@
             .controls { display: flex; margin: 0; }
             .controls button { flex: 1; padding: 12px; }
         }
+        .periods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+        .periods button { padding: 10px 4px; font-size: 1rem; border-radius: 10px; border: 1px solid #555; background: #222; color: #fff; }
+        #periodEdit { margin-top: 8px; color: var(--sub-text); }
+        #periodEdit label { display: inline-block; margin: 6px; }
+        #periodEdit input { font-size: 1rem; }
+        #help { color: var(--sub-text); font-size: .9rem; line-height: 1.7; text-align: left; }
+        #help summary { cursor: pointer; text-align: center; padding: 6px; }
+        body.running #help { display: none; }
     </style>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 
@@ -388,12 +384,25 @@
         </div>
         
         <div id="schedule-input" class="hidden">
+            <div class="periods" id="periods"></div>
             <div class="time-select-container">
                 <select id="hourIn"></select> 時
                 <select id="minSelectIn"></select> 分
             </div>
+            <details id="periodEdit"><summary>時限の終了時刻を編集</summary><div id="periodInputs"></div></details>
         </div>
         
+        <details id="help">
+            <summary>使い方と注意</summary>
+            <ol>
+                <li>「カウントダウン」は分数、「時刻指定」は終了時刻を決めます。</li>
+                <li>STARTで開始します。時限ボタンはタップするとすぐ始まります。</li>
+                <li>残り5分で黄色、1分で赤になります。</li>
+            </ol>
+            <p>⚠️ 計測中は画面をつけたまま、この画面を開いておいてください。閉じると時間どおりに鳴らないことがあります。</p>
+            <p>🔈 本番の前に「試聴」で音量を確認してください。</p>
+        </details>
+
         <div class="options-row">
             <label class="sound-setting">
                 <input type="checkbox" id="soundOn" checked>
@@ -492,6 +501,47 @@
     }
 
     initTimeSelectors();
+
+    // --- 時限ボタン ---
+    let periods = ['09:40', '10:40', '11:40', '12:40', '14:15', '15:15'];
+    try {
+        const saved = JSON.parse(localStorage.getItem('periods'));
+        if (Array.isArray(saved) && saved.length === periods.length) periods = saved;
+    } catch (e) { console.warn(e); }
+
+    periods.forEach((time, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const show = () => btn.innerText = `${i + 1}限 ${periods[i]}`;
+        show();
+        btn.addEventListener('click', () => {
+            if (isRunning) return;
+            const [h, m] = periods[i].split(':').map(Number);
+            if (new Date().setHours(h, m, 0, 0) <= Date.now()) {
+                showToast(`${i + 1}限の終了時刻は過ぎています`);
+                return;
+            }
+            resetTimer();
+            hourSelect.value = h;
+            minSelect.value = m;
+            startTimer();
+        });
+        document.getElementById('periods').appendChild(btn);
+
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'time';
+        input.value = time;
+        input.addEventListener('change', () => {
+            if (!input.value) return;
+            periods[i] = input.value;
+            show();
+            try { localStorage.setItem('periods', JSON.stringify(periods)); }
+            catch (e) { showToast('時刻を保存できませんでした'); }
+        });
+        label.append(`${i + 1}限 `, input);
+        document.getElementById('periodInputs').appendChild(label);
+    });
 
     function showToast(message) {
         toast.innerText = message;
@@ -735,6 +785,7 @@
     }
 
     function updateUI() {
+        saveState();
         document.body.classList.toggle('running', isRunning || isPaused);
         if (!isRunning) document.getElementById('endTime').innerText = '';
         document.getElementById('startBtn').classList.toggle('hidden', isRunning);
@@ -760,6 +811,58 @@
     document.getElementById('resetBtn').addEventListener('click', resetTimer);
 
     syncInitialDisplay();
+
+    // --- 状態の保存と復元 ---
+    function saveState() {
+        const el = id => document.getElementById(id);
+        try {
+            localStorage.setItem('timerState', JSON.stringify({
+                mode: currentMode, minutes: el('minIn').value,
+                sound: el('soundOn').checked, vibe: el('vibeOn').checked, pre: el('preOn').checked,
+                alarm: el('alarmSoundType').value,
+                isRunning, isPaused, startTime, targetSeconds, pausedTimeRemaining,
+                savedAt: Date.now()
+            }));
+        } catch (e) { console.warn(e); }
+    }
+
+    function restoreState() {
+        const el = id => document.getElementById(id);
+        let d = null;
+        try { d = JSON.parse(localStorage.getItem('timerState')); } catch (e) { console.warn(e); }
+        ['minIn', 'soundOn', 'vibeOn', 'preOn', 'alarmSoundType'].forEach(id => el(id).addEventListener('change', saveState));
+        if (!d) return;
+
+        el('minIn').value = d.minutes;
+        el('soundOn').checked = d.sound;
+        el('vibeOn').checked = d.vibe;
+        el('preOn').checked = d.pre;
+        el('alarmSoundType').value = d.alarm;
+        const radio = document.querySelector(`input[name="mode"][value="${d.mode === 'schedule' ? 'schedule' : 'countdown'}"]`);
+        radio.checked = true;
+        radio.dispatchEvent(new Event('change'));
+        syncInitialDisplay();
+
+        const left = d.isPaused ? d.pausedTimeRemaining : d.targetSeconds - (Date.now() - d.startTime) / 1000;
+        // 半日以上前の記録や、1時間以上超過した計測は復元しない
+        if (!(d.isRunning || d.isPaused) || Date.now() - d.savedAt > 12 * 3600000 || left < -3600) {
+            saveState();
+            return;
+        }
+        targetSeconds = d.targetSeconds;
+        pausedTimeRemaining = left;
+        lastRemaining = Math.ceil(left);
+        isPaused = true;
+        if (d.isRunning) {
+            startTimer();
+            showToast("画面をタップすると音が有効になります");
+            document.addEventListener('click', () => { try { getCtx(); } catch (e) { console.warn(e); } }, { once: true });
+        } else {
+            mainDisplay.innerText = formatTime(Math.ceil(left));
+            updateUI();
+        }
+    }
+    restoreState();
 </script>
 
 </body>
