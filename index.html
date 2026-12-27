@@ -365,6 +365,8 @@
         .periods button.next { border: 2px solid var(--primary-color); color: var(--primary-color); }
         #prefs { color: var(--sub-text); text-align: center; }
         #prefs > div { margin-top: 10px; justify-content: center; }
+        .btn-adjust { background: var(--card-bg); color: #fff; border: 1px solid var(--primary-color); }
+        body:not(.running) .btn-adjust { display: none; }
     </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png">
@@ -397,6 +399,8 @@
     </div>
 
     <div class="controls">
+        <button id="minusBtn" class="btn-adjust">−1分</button>
+        <button id="plusBtn" class="btn-adjust">＋1分</button>
         <button id="startBtn" class="btn-start">START</button>
         <button id="pauseBtn" class="btn-pause hidden">PAUSE</button>
         <button id="stopBtn" class="btn-stop hidden">STOP</button>
@@ -880,6 +884,35 @@
         }
     }
     restoreState();
+
+    // --- 計測中の±1分 ---
+    function adjustTime(delta) {
+        if (!isRunning && !isPaused) return;
+        const remaining = isPaused ? Math.ceil(pausedTimeRemaining)
+            : targetSeconds - Math.floor((Date.now() - startTime) / 1000);
+        if (delta < 0 && remaining <= 60) {
+            showToast("残り1分以下は減らせません");
+            return;
+        }
+        // 超過中の＋1分は「今から1分」にする
+        const change = delta > 0 && remaining < 0 ? 60 - remaining : delta;
+        targetSeconds += change;
+        lastRemaining = remaining + change;
+        if (isPaused) {
+            pausedTimeRemaining += change;
+            mainDisplay.innerText = formatTime(Math.ceil(pausedTimeRemaining));
+            timerCard.classList.toggle('warning', lastRemaining <= 60);
+            timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
+            labelText.innerText = "REMAINING";
+        } else {
+            document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000)
+                .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+            tick();
+        }
+        saveState();
+    }
+    document.getElementById('minusBtn').addEventListener('click', () => adjustTime(-60));
+    document.getElementById('plusBtn').addEventListener('click', () => adjustTime(60));
 
     // --- 開始前の予告と時限ボタンの表示 ---
     function refreshIdle() {
