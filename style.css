@@ -453,3 +453,7 @@ body.running .main-display.longer { font-size: min(18vw, 8rem, 46vh); }
 #seqBox { align-self: stretch; width: 100%; }
 #seqRows .fav-row { width: 100%; box-sizing: border-box; }
 #seqRows .fav-row input:not([type="number"]) { flex: 1 1 8em; width: 8em; min-width: 6em; }
+/* タップ時の水色の四角を消し、ボタンは軽く薄くして反応を示す */
+* { -webkit-tap-highlight-color: transparent; }
+.mode-selector label { -webkit-user-select: none; user-select: none; }
+button:active, summary:active { opacity: .7; }
