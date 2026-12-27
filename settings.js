@@ -1,4 +1,8 @@
 // 設定・保存・追加機能
+// 以前から使っている端末か(保存処理が動く前に調べる)
+let returningUser = false;
+try { returningUser = !!localStorage.getItem('timerState'); } catch (e) { console.warn(e); }
+
 // --- よく使う時刻 ---
 const MAX_FAVORITES = 12;
 const TIMETABLE = ['09:40', '10:40', '11:40', '12:40', '14:15', '15:15'];
@@ -90,7 +94,7 @@ function renderEditor() {
         box.appendChild(row);
     });
     if (favorites.length < MAX_FAVORITES) button('＋追加', () => favorites.push({ name: '', time: '' }));
-    if (!favorites.length) button('時間割を入れる(1〜6限)', () => favorites = timetable(TIMETABLE));
+    if (!favorites.length) button('例:時間割を入れる', () => favorites = timetable(TIMETABLE));
 }
 
 saveFavorites();
@@ -203,28 +207,72 @@ new MutationObserver(() => mainDisplay.classList.toggle('long', mainDisplay.text
     .observe(mainDisplay, { childList: true, characterData: true, subtree: true });
 
 // --- 連続タイマー ---
-let steps = [{ name: '個人で考える', min: 3 }, { name: 'ペアで話す', min: 5 }, { name: '全体で共有', min: 2 }];
-try {
-    const saved = JSON.parse(localStorage.getItem('steps'));
-    if (Array.isArray(saved) && saved.length === 3) steps = saved;
-} catch (e) { console.warn(e); }
-steps.forEach(step => {
-    const row = document.createElement('div');
-    const name = document.createElement('input');
-    const min = document.createElement('input');
-    name.value = step.name;
-    min.type = 'number'; min.min = 0; min.max = 999; min.value = step.min;
-    row.addEventListener('change', () => {
-        step.name = name.value.trim() || '活動';
-        step.min = Math.min(999, Math.max(0, Math.floor(Number(min.value) || 0)));
-        try { localStorage.setItem('steps', JSON.stringify(steps)); } catch (e) { console.warn(e); }
+const MAX_STEPS = 20;
+function loadSteps() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('steps'));
+        if (Array.isArray(saved)) return saved.slice(0, MAX_STEPS);
+    } catch (e) { console.warn(e); }
+    return returningUser
+        ? [{ name: '個人で考える', min: 3 }, { name: 'ペアで話す', min: 5 }, { name: '全体で共有', min: 2 }]
+        : [];
+}
+let steps = loadSteps();
+
+function saveSteps() {
+    try { localStorage.setItem('steps', JSON.stringify(steps)); }
+    catch (e) { showToast('内容を保存できませんでした'); }
+}
+
+// 開始に使う段階(分数が0のものは飛ばす)
+function activeSteps() {
+    return steps.filter(x => x.min > 0).map((x, i) => ({ name: x.name || `段階${i + 1}`, min: x.min }));
+}
+
+function renderSteps() {
+    const box = document.getElementById('seqRows');
+    box.textContent = '';
+    const button = (text, action, parent) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'fav-action';
+        b.textContent = text;
+        b.addEventListener('click', e => {
+            e.stopPropagation();
+            action();
+            saveSteps();
+            renderSteps();
+        });
+        parent.appendChild(b);
+    };
+    steps.forEach((step, i) => {
+        const row = document.createElement('div');
+        row.className = 'fav-row';
+        const name = document.createElement('input');
+        name.placeholder = `段階${i + 1}の名前`;
+        name.maxLength = 16;
+        name.value = step.name;
+        name.setAttribute('aria-label', '名前');
+        const min = document.createElement('input');
+        min.type = 'number'; min.min = 0; min.max = 999; min.value = step.min;
+        min.setAttribute('aria-label', '分数');
+        row.addEventListener('change', () => {
+            step.name = name.value.trim();
+            step.min = Math.min(999, Math.max(0, Math.floor(Number(min.value) || 0)));
+            saveSteps();
+        });
+        row.append(name, min, '分');
+        button('削除', () => steps.splice(i, 1), row);
+        box.appendChild(row);
     });
-    row.append(name, ' ', min, ' 分');
-    document.getElementById('seqRows').appendChild(row);
-});
+    if (steps.length < MAX_STEPS) button('＋追加', () => steps.push({ name: '', min: 5 }), box);
+}
+saveSteps();
+renderSteps();
+
 document.getElementById('seqStart').addEventListener('click', () => {
-    const active = steps.filter(x => x.min > 0).map(x => ({ ...x }));
-    if (!active.length) { showToast('分数を入力してください'); return; }
+    const active = activeSteps();
+    if (!active.length) { showToast('「＋追加」で段階を作ってください'); return; }
     resetTimer();
     seq = { steps: active, i: 0 };
     targetSeconds = pausedTimeRemaining = lastRemaining = active[0].min * 60;

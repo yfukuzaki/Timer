@@ -43,7 +43,7 @@ async function beginReserved() {
     mainDisplay.classList.remove('preview');
     resetTimer();
     if (useSeq) {
-        const active = steps.filter(x => x.min > 0).map(x => ({ ...x }));
+        const active = activeSteps();
         seq = { steps: active, i: 0 };
         targetSeconds = pausedTimeRemaining = lastRemaining = active[0].min * 60;
         isPaused = true;
