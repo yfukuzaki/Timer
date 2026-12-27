@@ -392,6 +392,22 @@
         #pauseBtn { background: #2d2d3d; color: #fff; }
         #stopBtn { grid-column: 1 / -1; background: transparent; color: #ff6b6b; border: 1px solid #ff6b6b; }
         .btn-adjust { border-color: #555; }
+        /* 横向き:左に残り時間、右に操作 */
+        @media (orientation: landscape) and (max-height: 600px) {
+            body:not(.running) .container { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-content: start; align-items: start; column-gap: 16px; }
+            body:not(.running) .mode-selector { grid-column: 1 / -1; }
+            body:not(.running) .timer-card { grid-column: 1; grid-row: 2 / span 3; position: sticky; top: 8px; }
+            body:not(.running) .settings-area, body:not(.running) .controls { grid-column: 2; }
+            body:not(.running) .main-display { font-size: min(17vw, 44vh); }
+            body:not(.running) .main-display.long { font-size: min(12vw, 34vh); }
+            body.running .container { justify-content: center; }
+            body.running .main-display { font-size: min(27vw, 52vh); }
+            body.running .main-display.long { font-size: min(20vw, 46vh); }
+            .periods button { padding: 8px 2px; }
+        }
+        .main-display small { font-size: .35em; font-weight: 700; margin: 0 .1em; letter-spacing: 0; }
+        .main-display.preview { white-space: nowrap; }
+        .main-display.preview.long { font-size: min(17vw, 6rem, 34vh); }
     </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png">
@@ -650,7 +666,7 @@
             document.getElementById('schedule-input').classList.toggle('hidden', currentMode !== 'schedule');
             subArea.style.display = (currentMode === 'schedule') ? 'block' : 'none';
             
-            labelText.innerText = "残り";
+            labelText.innerText = "残り（分：秒）";
             
             if (currentMode === 'schedule') {
                 initTimeSelectors();
@@ -787,7 +803,7 @@
 
         if (timerId) clearInterval(timerId);
 
-        document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000)
+        document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
             .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
         timerId = setInterval(tick, 200);
         tick();
@@ -806,7 +822,7 @@
             if (document.getElementById('soundOn').checked) playSelectedSound('bell');
             if (document.getElementById('vibeOn').checked && navigator.vibrate) navigator.vibrate(400);
             showToast(`次は「${seq.steps[seq.i].name}」です`);
-            document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000)
+            document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
                 .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
             saveState();
         }
@@ -819,7 +835,7 @@
 
         timerCard.classList.toggle('warning', remaining <= 60);
         timerCard.classList.toggle('caution', remaining <= 300 && remaining > 60);
-        labelText.innerText = remaining < 0 ? "超過" : "残り";
+        labelText.innerText = remaining < 0 ? "超過（分：秒）" : "残り（分：秒）";
         if (seq) labelText.innerText = `${seq.steps[seq.i].name}（${seq.i + 1}/${seq.steps.length}）` + (remaining < 0 ? " 超過" : "");
 
         if (crossed(0)) {
@@ -858,7 +874,7 @@
         stopTimer();
         syncInitialDisplay();
         timerCard.classList.remove('warning', 'caution');
-        labelText.innerText = "残り";
+        labelText.innerText = "残り（分：秒）";
     }
 
     function updateUI() {
@@ -1015,9 +1031,9 @@
             mainDisplay.innerText = formatTime(Math.ceil(pausedTimeRemaining));
             timerCard.classList.toggle('warning', lastRemaining <= 60);
             timerCard.classList.toggle('caution', lastRemaining <= 300 && lastRemaining > 60);
-            labelText.innerText = "残り";
+            labelText.innerText = "残り（分：秒）";
         } else {
-            document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000)
+            document.getElementById('endTime').innerText = new Date(startTime + targetSeconds * 1000 + (currentMode === 'schedule' ? 999 : 0))
                 .toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
             tick();
         }
@@ -1036,15 +1052,25 @@
             btn.classList.toggle('next', !past && next);
             if (!past) next = false;
         });
-        if (currentMode !== 'schedule' || isRunning || isPaused) return;
-        const end = new Date();
-        end.setHours(hourSelect.value, minSelect.value, 0, 0);
-        if (end <= now) end.setDate(end.getDate() + 1);
-        mainDisplay.innerText = formatTime(Math.floor((end - now) / 1000));
-        document.getElementById('endTime').innerText =
-            end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+        mainDisplay.classList.toggle('preview', !isRunning && !isPaused);
+        if (isRunning || isPaused) return;
+        let minutes = Math.max(0, Math.floor(Number(document.getElementById('minIn').value) || 0));
+        let untilText = '';
+        if (currentMode === 'schedule') {
+            const end = new Date();
+            end.setHours(hourSelect.value, minSelect.value, 0, 0);
+            if (end <= now) end.setDate(end.getDate() + 1);
+            minutes = Math.ceil((end - now) / 60000);
+            untilText = (end.getDate() !== now.getDate() ? '明日 ' : '') +
+                end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+        }
+        const h = Math.floor(minutes / 60), m = minutes % 60;
+        labelText.innerText = currentMode === 'schedule' ? '終了まで' : 'タイマー';
+        mainDisplay.innerHTML = (currentMode === 'schedule' ? '<small>あと</small>' : '') +
+            (h ? `${h}<small>時間</small>` : '') + (m || !h ? `${m}<small>分</small>` : '');
+        document.getElementById('endTime').innerText = untilText;
     }
-    ['click', 'change'].forEach(t => document.addEventListener(t, refreshIdle));
+    ['click', 'change', 'input'].forEach(t => document.addEventListener(t, refreshIdle));
     setInterval(refreshIdle, 1000);
     refreshIdle();
 </script>
