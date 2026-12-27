@@ -354,6 +354,17 @@
         #help { color: var(--sub-text); font-size: .9rem; line-height: 1.7; text-align: left; }
         #help summary { cursor: pointer; text-align: center; padding: 6px; }
         body.running #help { display: none; }
+        .container { justify-content: flex-start; }
+        .mode-selector label { padding: 4px; }
+        .mode-selector span { display: inline-block; padding: 8px 18px; }
+        .controls { margin: 0; }
+        body:has(input[value="countdown"]:checked) #periods { display: none; }
+        body:not(.running) #resetBtn, body:not(.running) #subArea { display: none !important; }
+        #startBtn { grid-column: 1 / -1; }
+        .periods button.past { opacity: .35; }
+        .periods button.next { border: 2px solid var(--primary-color); color: var(--primary-color); }
+        #prefs { color: var(--sub-text); text-align: center; }
+        #prefs > div { margin-top: 10px; justify-content: center; }
     </style>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png">
@@ -379,12 +390,21 @@
     </div>
 
     <div class="settings-area">
+        <div class="periods" id="periods"></div>
         <div id="countdown-input">
             <input type="number" id="minIn" value="10" inputmode="numeric" min="1" max="999"> <span style="font-size:1.2rem; margin-left: 5px; color: var(--sub-text);">min</span>
         </div>
-        
+    </div>
+
+    <div class="controls">
+        <button id="startBtn" class="btn-start">START</button>
+        <button id="pauseBtn" class="btn-pause hidden">PAUSE</button>
+        <button id="stopBtn" class="btn-stop hidden">STOP</button>
+        <button id="resetBtn" class="btn-reset">RESET</button>
+    </div>
+
+    <div class="settings-area">
         <div id="schedule-input" class="hidden">
-            <div class="periods" id="periods"></div>
             <div class="time-select-container">
                 <select id="hourIn"></select> 時
                 <select id="minSelectIn"></select> 分
@@ -392,6 +412,7 @@
             <details id="periodEdit"><summary>時限の終了時刻を編集</summary><div id="periodInputs"></div></details>
         </div>
         
+        <div></div>
         <details id="help">
             <summary>使い方と注意</summary>
             <ol>
@@ -403,6 +424,7 @@
             <p>🔈 本番の前に「試聴」で音量を確認してください。</p>
         </details>
 
+        <details id="prefs"><summary>音と予告の設定</summary>
         <div class="options-row">
             <label class="sound-setting">
                 <input type="checkbox" id="soundOn" checked>
@@ -428,14 +450,9 @@
             </select>
             <button class="btn-test-sound" id="testSoundBtn">試聴</button>
         </div>
+        </details>
     </div>
 
-    <div class="controls">
-        <button id="startBtn" class="btn-start">START</button>
-        <button id="pauseBtn" class="btn-pause hidden">PAUSE</button>
-        <button id="stopBtn" class="btn-stop hidden">STOP</button>
-        <button id="resetBtn" class="btn-reset">RESET</button>
-    </div>
 </div>
 
 <div id="toast" class="toast"></div>
@@ -863,6 +880,28 @@
         }
     }
     restoreState();
+
+    // --- 開始前の予告と時限ボタンの表示 ---
+    function refreshIdle() {
+        const now = new Date();
+        let next = true;
+        [...document.getElementById('periods').children].forEach((btn, i) => {
+            const past = new Date().setHours(...periods[i].split(':').map(Number), 0, 0) <= now;
+            btn.classList.toggle('past', past);
+            btn.classList.toggle('next', !past && next);
+            if (!past) next = false;
+        });
+        if (currentMode !== 'schedule' || isRunning || isPaused) return;
+        const end = new Date();
+        end.setHours(hourSelect.value, minSelect.value, 0, 0);
+        if (end <= now) end.setDate(end.getDate() + 1);
+        mainDisplay.innerText = formatTime(Math.floor((end - now) / 1000));
+        document.getElementById('endTime').innerText =
+            end.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ' まで';
+    }
+    ['click', 'change'].forEach(t => document.addEventListener(t, refreshIdle));
+    setInterval(refreshIdle, 1000);
+    refreshIdle();
 </script>
 
 </body>
